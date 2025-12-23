@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Для тебя ❤️</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #f9c5d1, #c2e9fb);
+            color: #5a4a4a;
+            text-align: center;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            padding: 20px;
+        }
+
+        .screen {
+            display: none;
+            background: rgba(255,255,255,0.95);
+            border-radius: 25px;
+            padding: 25px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+
+            .screen.active {
+                display: block;
+            }
+
+        .password-input {
+            width: 90%;
+            max-width: 300px;
+            padding: 15px;
+            font-size: 1.2rem;
+            border-radius: 15px;
+            border: 2px solid #ffccd5;
+            text-align: center;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 14px 30px;
+            border-radius: 25px;
+            border: none;
+            font-size: 1.1rem;
+            cursor: pointer;
+            background: linear-gradient(to right, #ff7eb3, #ff758c);
+            color: white;
+        }
+
+        .error-message {
+            color: #ff4d6d;
+            margin-top: 15px;
+            display: none;
+            font-weight: bold;
+        }
+
+        /* Галерея */
+        .gallery {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .media {
+            width: 300px;
+            height: 300px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+            .media img,
+            .media video {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                opacity: 0;
+                transition: opacity 0.8s ease-in-out;
+            }
+
+                .media img.show,
+                .media video.show {
+                    opacity: 1;
+                }
+
+        .arrow {
+            font-size: 35px;
+            background: none;
+            border: none;
+            color: #ff7eb3;
+            cursor: pointer;
+        }
+
+        .back-btn {
+            background: #ffccd5;
+            color: #5a4a4a;
+            padding: 10px 25px;
+            margin-bottom: 15px;
+        }
+
+        /* МЕДИАЗАПРОСЫ ДЛЯ МОБИЛЬНЫХ */
+        @media (max-width: 500px) {
+            .media {
+                width: 90%;
+                height: auto;
+            }
+
+            .arrow {
+                font-size: 30px;
+            }
+
+            .password-input {
+                width: 95%;
+            }
+
+            button {
+                width: 80%;
+                font-size: 1.1rem;
+                padding: 12px 0;
+            }
+
+            .container {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ПАРОЛЬ -->
+    <div class="container screen active" id="login">
+        <h1>Введите пароль 💗</h1>
+        <input id="passwordInput" class="password-input" placeholder="ДД.ММ.ГГ" maxlength="8">
+        <button onclick="checkPassword()">Открыть</button>
+
+        <div class="error-message" id="errorMessage">
+            Ну ты и дурочка, 12.06.24
+        </div>
+    </div>
+
+    <!-- ТЕКСТ -->
+    <div class="container screen" id="textScreen">
+        <h1>С днём знакомства ❤️</h1>
+        <p><b>12.06.24</b> — день, когда началась наша история.</p>
+
+        <p style="margin-top:20px">
+            Этот сайт — маленький мир, созданный только для тебя.
+            В нём наши воспоминания, эмоции и моменты, которые я бережно храню 💕
+        </p>
+
+        <button onclick="openGallery()">Смотреть воспоминания</button>
+    </div>
+
+    <!-- ГАЛЕРЕЯ -->
+    <div class="container screen" id="galleryScreen">
+        <button class="back-btn" onclick="back()">Назад</button>
+
+        <h2>Наши моменты 💖</h2>
+
+        <div class="gallery">
+            <button class="arrow" onclick="prev()">❮</button>
+
+            <div class="media" id="mediaBox"></div>
+
+            <button class="arrow" onclick="next()">❯</button>
+        </div>
+    </div>
+
+    <audio id="music" src="music1.mp3" loop></audio>
+
+    <script>
+        const PASSWORD = "12.06.24";
+
+        // Автогенерация массива с 40 фотками и 1 видео
+        const mediaFiles = [];
+        for (let i = 1; i <= 40; i++) {
+            mediaFiles.push({ type: "image", src: `photo_${i}.jpg` });
+        }
+        mediaFiles.push({ type: "video", src: "video1.mp4" }); // 1 видео
+
+        let index = 0;
+        let autoSwitch = null;
+
+        const passwordInput = document.getElementById("passwordInput");
+        const errorMessage = document.getElementById("errorMessage");
+        const music = document.getElementById("music");
+        music.volume = 0.3;
+
+        // Авто-точки при вводе
+        passwordInput.addEventListener("input", () => {
+            let v = passwordInput.value.replace(/\D/g, "");
+            if (v.length > 2) v = v.slice(0, 2) + "." + v.slice(2);
+            if (v.length > 5) v = v.slice(0, 5) + "." + v.slice(5, 7);
+            passwordInput.value = v;
+        });
+
+        // Проверка пароля
+        function checkPassword() {
+            if (passwordInput.value === PASSWORD) {
+                show("textScreen");
+                music.play();
+                renderMedia();
+            } else {
+                errorMessage.style.display = "block";
+                passwordInput.value = "";
+            }
+        }
+
+        // Открыть галерею
+        function openGallery() {
+            show("galleryScreen");
+            startAutoSwitch();
+        }
+
+        // Вернуться к тексту
+        function back() {
+            show("textScreen");
+            if (autoSwitch) clearInterval(autoSwitch);
+        }
+
+        // Показать экран
+        function show(id) {
+            document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+            document.getElementById(id).classList.add("active");
+        }
+
+        // Галерея
+        function renderMedia() {
+            const box = document.getElementById("mediaBox");
+            box.innerHTML = "";
+
+            const item = mediaFiles[index];
+
+            let element;
+            if (item.type === "image") {
+                element = document.createElement("img");
+                element.src = item.src;
+            } else {
+                element = document.createElement("video");
+                element.src = item.src;
+                element.controls = true;
+            }
+
+            element.classList.add("show");
+            box.appendChild(element);
+        }
+
+        // Ручное переключение
+        function next() {
+            index = (index + 1) % mediaFiles.length;
+            renderMedia();
+        }
+
+        function prev() {
+            index = (index - 1 + mediaFiles.length) % mediaFiles.length;
+            renderMedia();
+        }
+
+        function startAutoSwitch() {
+            if (autoSwitch) clearInterval(autoSwitch);
+
+            autoSwitch = setInterval(() => {
+                const current = mediaFiles[index];
+
+                // Автоперелистывание ТОЛЬКО для фото
+                if (current.type === "image") {
+                    next();
+                }
+            }, 6000); // 6 секунд
+        }
+    </script>
+
+</body>
+</html>
